@@ -31,10 +31,12 @@ app.add_middleware(
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-DF_PATH = os.path.join(BASE_DIR, "df.pkl")
-INDICES_PATH = os.path.join(BASE_DIR, "indices.pkl")
-TFIDF_MATRIX = os.path.join(BASE_DIR, "tfid_matrix.pkl")
-TFIDF_PATH = os.path.join(BASE_DIR, "tfid.pkl")
+MODELS_DIR = os.path.join(BASE_DIR, "models")
+
+DF_PATH = os.path.join(MODELS_DIR, "df.pickle")
+INDICES_PATH = os.path.join(MODELS_DIR, "indices.pkl")
+TFIDF_MATRIX = os.path.join(MODELS_DIR, "tfid_matrix.pkl")
+TFIDF_PATH = os.path.join(MODELS_DIR, "tfid.pkl")
 
 df: Optional[pd.DataFrame] = None
 indices_obj: Any = None
@@ -88,11 +90,6 @@ def make_img_url(path: Optional[str]) -> Optional[str]:
 
 
 async def tmdb_get(path: str, params: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Safe TMDB GET:
-    - Network errors -> 502
-    - TMDB API errors -> 502 with detail
-    """
     q = dict(params)
     q["api_key"] = TMDB_API_KEY
 
@@ -110,12 +107,11 @@ async def tmdb_get(path: str, params: Dict[str, Any]) -> Dict[str, Any]:
             status_code=502, detail=f"TMDB error {r.status_code}: {r.text}"
         )
 
+    print(r.json())
     return r.json()
 
 
-async def tmdb_cards_from_results(
-    results: List[dict], limit: int = 20
-) -> List[TMDBMovieCard]:
+async def tmdb_cards_from_results(results: List[dict], limit: int = 20) -> List[TMDBMovieCard]:
     out: List[TMDBMovieCard] = []
     for m in (results or [])[:limit]:
         out.append(
@@ -144,10 +140,6 @@ async def tmdb_movie_details(movie_id: int) -> TMDBMovieDetails:
 
 
 async def tmdb_search_movies(query: str, page: int = 1) -> Dict[str, Any]:
-    """
-    Raw TMDB response for keyword search (MULTIPLE results).
-    Streamlit will use this for suggestions and grid.
-    """
     return await tmdb_get(
         "/search/movie",
         {
