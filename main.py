@@ -162,12 +162,6 @@ async def tmdb_search_first(query: str) -> Optional[dict]:
 
 
 def build_title_to_idx_map(indices: Any) -> Dict[str, int]:
-    """
-    indices.pkl can be:
-    - dict(title -> index)
-    - pandas Series (index=title, value=index)
-    We normalize into TITLE_TO_IDX.
-    """
     title_to_idx: Dict[str, int] = {}
 
     if isinstance(indices, dict):
@@ -197,13 +191,7 @@ def get_local_idx_by_title(title: str) -> int:
     )
 
 
-def tfidf_recommend_titles(
-    query_title: str, top_n: int = 10
-) -> List[Tuple[str, float]]:
-    """
-    Returns list of (title, score) from local df using cosine similarity on TF-IDF matrix.
-    Safe against missing columns/rows.
-    """
+def tfidf_recommend_titles(query_title: str, top_n: int = 10) -> List[Tuple[str, float]]:
     global df, tfidf_matrix
     if df is None or tfidf_matrix is None:
         raise HTTPException(status_code=500, detail="TF-IDF resources not loaded")
@@ -230,10 +218,6 @@ def tfidf_recommend_titles(
 
 
 async def attach_tmdb_card_by_title(title: str) -> Optional[TMDBMovieCard]:
-    """
-    Uses TMDB search by title to fetch poster for a local title.
-    If not found, returns None (never crashes the endpoint).
-    """
     try:
         m = await tmdb_search_first(title)
         if not m:
@@ -285,12 +269,6 @@ async def home(
     category: str = Query("popular"),
     limit: int = Query(24, ge=1, le=50),
 ):
-    """
-    Home feed for Streamlit (posters).
-    category:
-      - trending (trending/movie/day)
-      - popular, top_rated, upcoming, now_playing  (movie/{category})
-    """
     try:
         if category == "trending":
             data = await tmdb_get("/trending/movie/day", {"language": "en-US"})
@@ -308,39 +286,25 @@ async def home(
         raise HTTPException(status_code=500, detail=f"Home route failed: {e}")
 
 
-# ---------- TMDB KEYWORD SEARCH (MULTIPLE RESULTS) ----------
 @app.get("/tmdb/search")
 async def tmdb_search(
     query: str = Query(..., min_length=1),
     page: int = Query(1, ge=1, le=10),
 ):
-    """
-    Returns RAW TMDB shape with 'results' list.
-    Streamlit will use it for:
-      - dropdown suggestions
-      - grid results
-    """
     return await tmdb_search_movies(query=query, page=page)
 
 
-# ---------- MOVIE DETAILS (SAFE ROUTE) ----------
 @app.get("/movie/id/{tmdb_id}", response_model=TMDBMovieDetails)
 async def movie_details_route(tmdb_id: int):
     return await tmdb_movie_details(tmdb_id)
 
 
-# ---------- GENRE RECOMMENDATIONS ----------
 @app.get("/recommend/genre", response_model=List[TMDBMovieCard])
 async def recommend_genre(
     tmdb_id: int = Query(...),
     limit: int = Query(18, ge=1, le=50),
 ):
-    """
-    Given a TMDB movie ID:
-    - fetch details
-    - pick first genre
-    - discover movies in that genre (popular)
-    """
+   
     details = await tmdb_movie_details(tmdb_id)
     if not details.genres:
         return []
@@ -376,16 +340,7 @@ async def search_bundle(
     tfidf_top_n: int = Query(12, ge=1, le=30),
     genre_limit: int = Query(12, ge=1, le=30),
 ):
-    """
-    This endpoint is for when you have a selected movie and want:
-      - movie details
-      - TF-IDF recommendations (local) + posters
-      - Genre recommendations (TMDB) + posters
 
-    NOTE:
-    - It selects the BEST match from TMDB for the given query.
-    - If you want MULTIPLE matches, use /tmdb/search
-    """
     best = await tmdb_search_first(query)
     if not best:
         raise HTTPException(
