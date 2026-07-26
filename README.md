@@ -83,18 +83,18 @@ pip install -r requirements.txt
 
 # 🔑 Environment Variables
 
-Create a `.env` file in the project root:
+This project requires a TMDB API key to fetch movie details, posters, and additional information.
 
-```env
-TMDB_API_KEY=your_tmdb_api_key_here
+After cloning the repository, create a `.env` file in the project root directory.
+
+Create `.env` file:
+
+```bash
+echo "" > .env
+notepad .env
 ```
 
-To get the TMDB API key:
-
-1. Create an account on TMDB
-2. Go to API settings
-3. Generate API key
-4. Add it to `.env`
+TMDB_API_KEY=your_tmdb_api_key_here
 
 ---
 
