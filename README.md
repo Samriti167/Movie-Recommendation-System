@@ -1,4 +1,4 @@
-# Job Recommendation System
+# Movie Recommendation System
 
 An NLP-based Job Recommendation System that recommends relevant jobs based on user input.
 
